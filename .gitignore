@@ -1,0 +1,49 @@
+# Outils / assistants
+.claude/
+.idea/
+.vscode/
+*.iml
+
+# Gradle / Kotlin / build
+.gradle/
+.kotlin/
+build/
+**/build/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Caches et dépendances
+__pycache__/
+*.pyc
+node_modules/
+venv/
+.venv/
+
+# Fichiers générés
+*.apk
+*.aab
+*.ap_
+*.dex
+*.log
+output-metadata.json
+
+# Données locales / personnelles
+local.properties
+*.pdf
+
+# Secrets (clés de signature, mots de passe, tokens)
+keystore.properties
+*.keystore
+*.jks
+*.p12
+*.pem
+*.key
+.env
+.env.*
+secrets.*
+*.token
+
+# Système
+.DS_Store
+Thumbs.db

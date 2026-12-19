@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Un livre ouvert, vu de face. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#F6EFE0"
+        android:pathData="M54,38 C48,33 39,31 30,31 C28.9,31 28,31.9 28,33 L28,71 C28,72.1 28.9,73 30,73 C39,73 48,75 54,79 Z" />
+    <path
+        android:fillColor="#E3D6BC"
+        android:pathData="M54,38 C60,33 69,31 78,31 C79.1,31 80,31.9 80,33 L80,71 C80,72.1 79.1,73 78,73 C69,73 60,75 54,79 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#8A9A8F"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M35,41 C40,41 44,42 48,44 M35,49 C40,49 44,50 48,52 M35,57 C40,57 44,58 48,60 M73,41 C68,41 64,42 60,44 M73,49 C68,49 64,50 60,52" />
+</vector>
