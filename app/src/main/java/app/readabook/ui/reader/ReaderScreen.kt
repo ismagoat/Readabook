@@ -51,6 +51,7 @@ import androidx.compose.material.icons.automirrored.outlined.ViewList
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.AutoStories
+import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
@@ -79,6 +80,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -199,6 +201,7 @@ private fun Reader(bookId: String, app: ReadabookApp, pages: PdfPages, onClose: 
     var openNoteId by remember { mutableStateOf<String?>(null) }
     var askRequest by remember { mutableStateOf<ToolRequest?>(null) }
     var goToPage by remember { mutableStateOf(false) }
+    var speedOpen by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
 
     state.onReadingGesture = { if (chromeVisible) chromeVisible = false }
@@ -220,9 +223,14 @@ private fun Reader(bookId: String, app: ReadabookApp, pages: PdfPages, onClose: 
     BackHandler(notesOpen) { notesOpen = false }
 
     val activity = LocalActivity.current as MainActivity
-    DisposableEffect(activity, prefs.volumeKeys) {
+    DisposableEffect(activity, prefs.volumeKeys, speedOpen) {
         activity.volumeHandler = if (prefs.volumeKeys) { direction ->
-            if (direction != 0) state.turn(direction)
+            // En lecture éclair, les touches de volume règlent la vitesse : + accélère, − ralentit.
+            if (direction != 0 && speedOpen) {
+                app.prefs.update { it.copy(speedWpm = (it.speedWpm - direction * SPEED_STEP).coerceIn(SPEED_MIN, SPEED_MAX)) }
+            } else if (direction != 0) {
+                state.turn(direction)
+            }
             true
         } else null
         onDispose { activity.volumeHandler = null }
@@ -408,6 +416,17 @@ private fun Reader(bookId: String, app: ReadabookApp, pages: PdfPages, onClose: 
                 onDisplay = { showSettings = true },
                 onAsk = { askRequest = ToolRequest(null, state.currentPage) },
                 onGoToPage = { goToPage = true },
+                onSpeed = {
+                    when {
+                        doc == null -> scope.launch { snackbar.showSnackbar("Le texte du livre est encore en préparation") }
+                        !doc.hasText -> scope.launch { snackbar.showSnackbar("Ce PDF est un scan : il n'a pas de texte à faire défiler") }
+                        else -> {
+                            state.clearSelection()
+                            chromeVisible = false
+                            speedOpen = true
+                        }
+                    }
+                },
             )
         }
 
@@ -442,13 +461,21 @@ private fun Reader(bookId: String, app: ReadabookApp, pages: PdfPages, onClose: 
 
         SnackbarHost(snackbar, Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 64.dp))
 
+        if (speedOpen && doc?.hasText == true) {
+            SpeedReader(
+                state, doc, prefs, theme,
+                onSpeed = { wpm -> app.prefs.update { it.copy(speedWpm = wpm.coerceIn(SPEED_MIN, SPEED_MAX)) } },
+                onClose = { speedOpen = false },
+            )
+        }
+
         if (!prefs.hintsSeen) {
             ReaderHints(theme) { app.prefs.update { it.copy(hintsSeen = true) } }
         }
     }
 
     if (showSettings) {
-        SettingsSheet(prefs, effectiveMode, onChange = { app.prefs.update(it) }, onDismiss = { showSettings = false })
+        SettingsSheet(prefs, effectiveMode, canUseText = !textUnavailable, onChange = { app.prefs.update(it) }, onDismiss = { showSettings = false })
     }
     navTab?.let { tab ->
         NavigationSheet(
@@ -657,6 +684,7 @@ private fun BottomChrome(
     onDisplay: () -> Unit,
     onAsk: () -> Unit,
     onGoToPage: () -> Unit,
+    onSpeed: () -> Unit,
 ) {
     var preview by remember { mutableStateOf<Int?>(null) }
     val shown = preview ?: state.currentPage
@@ -702,7 +730,7 @@ private fun BottomChrome(
             }
             Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 2.dp)) {
                 BarAction(Icons.AutoMirrored.Outlined.ViewList, "Sommaire", Modifier.weight(1f), onClick = onContents)
-                BarAction(Icons.Outlined.Search, "Rechercher", Modifier.weight(1f), onClick = onSearch)
+                BarAction(Icons.Outlined.Search, "Chercher", Modifier.weight(1f), onClick = onSearch)
                 BarAction(
                     if (mode == ReadingMode.TEXT) Icons.Outlined.AutoStories else Icons.AutoMirrored.Outlined.Article,
                     if (mode == ReadingMode.TEXT) "Voir pages" else "Voir texte",
@@ -710,6 +738,7 @@ private fun BottomChrome(
                     onClick = onToggleMode,
                 )
                 BarAction(Icons.Outlined.TextFields, "Affichage", Modifier.weight(1f), onClick = onDisplay)
+                BarAction(Icons.Outlined.Bolt, "Éclair", Modifier.weight(1f), onClick = onSpeed)
                 BarAction(Icons.Outlined.AutoAwesome, "Demander", Modifier.weight(1f), onClick = onAsk)
             }
         }
@@ -759,7 +788,7 @@ private fun ReaderHints(theme: ReadingTheme, onDone: () -> Unit) {
             Hint("Au centre", "afficher les menus")
             Hint("Sur les bords", "page précédente ou suivante")
             Hint("Appui long", "sélectionner, surligner, citer, traduire")
-            Hint("Pincer", "zoomer, puis verrouiller le zoom")
+            Hint("Pincer", "agrandir le texte, ou zoomer sur la page")
         }
         Button(onClick = onDone, modifier = Modifier.align(Alignment.BottomCenter)) { Text("Compris") }
     }

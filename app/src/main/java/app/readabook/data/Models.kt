@@ -102,6 +102,8 @@ data class ReaderPrefs(
     val hintsSeen: Boolean = false,
     /** Position de la bande des notes le long du bord droit : 0 = en haut, 1 = en bas. */
     val notesStripY: Float = 0.5f,
+    /** Lecture éclair, en mots par minute. */
+    val speedWpm: Int = 300,
 )
 
 enum class AiProvider { FREE, OPENROUTER, DEEPSEEK }

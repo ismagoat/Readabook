@@ -99,6 +99,9 @@ internal fun themedSheetProperties(): ModalBottomSheetProperties {
     return ModalBottomSheetProperties(isAppearanceLightStatusBars = light, isAppearanceLightNavigationBars = light)
 }
 
+internal const val FONT_MIN = 12
+internal const val FONT_MAX = 34
+
 // --- Réglages ------------------------------------------------------------------------------------
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -106,6 +109,7 @@ internal fun themedSheetProperties(): ModalBottomSheetProperties {
 fun SettingsSheet(
     prefs: ReaderPrefs,
     effectiveMode: ReadingMode,
+    canUseText: Boolean,
     onChange: ((ReaderPrefs) -> ReaderPrefs) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -127,9 +131,10 @@ fun SettingsSheet(
             Spacer(Modifier.height(18.dp))
 
             if (effectiveMode == ReadingMode.TEXT) {
+                SettingLabel("Taille du texte")
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     FilledTonalIconButton(
-                        enabled = prefs.fontSize > 12,
+                        enabled = prefs.fontSize > FONT_MIN,
                         onClick = { onChange { it.copy(fontSize = it.fontSize - 1) } },
                     ) { Icon(Icons.Outlined.Remove, "Réduire le texte") }
                     Text(
@@ -139,7 +144,7 @@ fun SettingsSheet(
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     )
                     FilledTonalIconButton(
-                        enabled = prefs.fontSize < 34,
+                        enabled = prefs.fontSize < FONT_MAX,
                         onClick = { onChange { it.copy(fontSize = it.fontSize + 1) } },
                     ) { Icon(Icons.Outlined.Add, "Agrandir le texte") }
                 }
@@ -162,6 +167,15 @@ fun SettingsSheet(
                     selected = prefs.marginDp,
                 ) { v -> onChange { it.copy(marginDp = v) } }
             } else {
+                if (canUseText) {
+                    SettingLabel("Taille du texte")
+                    Text(
+                        "Les pages d'un PDF ont une taille fixe : pince pour zoomer. Pour choisir la taille des lettres, passe en mode Texte.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    TextButton(onClick = { onChange { it.copy(mode = ReadingMode.TEXT) } }) { Text("Passer en mode Texte") }
+                    Spacer(Modifier.height(8.dp))
+                }
                 SettingLabel("Disposition")
                 Choice(
                     options = listOf("Défilement" to PageLayout.CONTINUOUS, "Page par page" to PageLayout.PAGED),

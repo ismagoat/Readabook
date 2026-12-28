@@ -79,6 +79,13 @@ class ReaderState(book: Book, val pages: PdfPages) {
         _jumps.tryEmit(Unit)
     }
 
+    /** Déplace la lecture sans proposer de revenir en arrière : le lecteur a réellement lu jusque-là. */
+    fun moveTo(page: Int, block: Int) {
+        currentPage = page.coerceIn(0, pageCount - 1)
+        currentBlock = block
+        _jumps.tryEmit(Unit)
+    }
+
     fun jumpBack() {
         val page = returnPage ?: return
         returnPage = null

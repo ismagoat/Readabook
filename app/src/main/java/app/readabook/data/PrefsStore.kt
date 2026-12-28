@@ -30,6 +30,7 @@ class PrefsStore(context: Context) {
             .putString("aiKey", next.aiKey)
             .putBoolean("hintsSeen", next.hintsSeen)
             .putFloat("notesStripY", next.notesStripY)
+            .putInt("speedWpm", next.speedWpm)
             .apply()
     }
 
@@ -56,6 +57,7 @@ class PrefsStore(context: Context) {
             aiKey = sp.getString("aiKey", d.aiKey)!!,
             hintsSeen = sp.getBoolean("hintsSeen", d.hintsSeen),
             notesStripY = sp.getFloat("notesStripY", d.notesStripY),
+            speedWpm = sp.getInt("speedWpm", d.speedWpm),
         )
     }
 }

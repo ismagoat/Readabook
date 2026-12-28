@@ -11,6 +11,8 @@ Readabook est une application Android pour lire des livres au format PDF dans de
 - **Deux modes de lecture** :
   - **Pages** : le PDF tel quel, avec recadrage automatique des marges.
   - **Texte** : le texte est remis en forme pour l'écran, sans en-têtes ni numéros de page, avec taille, police et interligne réglables.
+- **Taille du texte** : en mode Texte, on pince l'écran ou on passe par « Affichage ».
+- **Lecture éclair** : les mots défilent un par un au centre de l'écran, avec une lettre rouge comme point fixe, de 100 à 1 000 mots par minute. En pause, le paragraphe réapparaît et on peut repartir de n'importe quel mot.
 - **Zoom verrouillable** : on zoome une fois sur les pages à grandes marges, puis le défilement reste strictement vertical.
 - **Thèmes de lecture** : Papier, Sépia, Crépuscule et Nuit.
 - **Navigation** :

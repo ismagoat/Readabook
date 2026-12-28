@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.AssistChip
@@ -25,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -132,6 +135,23 @@ fun ReflowView(
             platformStyle = PlatformTextStyle(includeFontPadding = false),
             lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
         )
+    }
+
+    // Quand la taille change, on garde sous les yeux le même endroit du paragraphe (sa hauteur suit le carré de la taille).
+    val lastSize = remember { intArrayOf(prefs.fontSize) }
+    if (lastSize[0] != prefs.fontSize) {
+        val ratio = prefs.fontSize.toFloat() / lastSize[0]
+        lastSize[0] = prefs.fontSize
+        SideEffect { list.requestScrollToItem(list.firstVisibleItemIndex, (list.firstVisibleItemScrollOffset * ratio * ratio).roundToInt()) }
+    }
+
+    // Taille en cours de pincement ; elle s'efface peu après, avec l'indication à l'écran.
+    var pinchSize by remember { mutableStateOf<Float?>(null) }
+    LaunchedEffect(pinchSize) {
+        if (pinchSize != null) {
+            delay(900)
+            pinchSize = null
+        }
     }
 
     LaunchedEffect(list) {
@@ -241,6 +261,12 @@ fun ReflowView(
                 }
             },
             onScrollStart = { state.onReadingGesture() },
+            onPinch = { factor ->
+                val size = ((pinchSize ?: prefs.fontSize.toFloat()) * factor).coerceIn(FONT_MIN.toFloat(), FONT_MAX.toFloat())
+                pinchSize = size
+                val rounded = size.roundToInt()
+                if (rounded != prefs.fontSize) app.prefs.update { it.copy(fontSize = rounded) }
+            },
         ) {
             LazyColumn(
                 state = list,
@@ -273,6 +299,18 @@ fun ReflowView(
                     )
                 }
             }
+        }
+
+        if (pinchSize != null) {
+            Text(
+                "Taille du texte : ${prefs.fontSize}",
+                color = theme.background,
+                fontSize = 15.sp,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .background(theme.text.copy(alpha = 0.88f), RoundedCornerShape(50))
+                    .padding(horizontal = 18.dp, vertical = 10.dp),
+            )
         }
 
         // Poignées : on peut les tirer jusqu'au bord de l'écran pour étendre la sélection au-delà.

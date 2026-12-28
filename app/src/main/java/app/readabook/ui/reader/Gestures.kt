@@ -146,6 +146,8 @@ fun ReaderGestureLayer(
     onScrollStart: () -> Unit,
     modifier: Modifier = Modifier,
     onHorizontalSwipe: ((Int) -> Unit)? = null,
+    /** Pincement quand il n'y a pas de zoom : le mode Texte s'en sert pour la taille des lettres. */
+    onPinch: ((Float) -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val tap by rememberUpdatedState(onTap)
@@ -153,6 +155,7 @@ fun ReaderGestureLayer(
     val pressDrag by rememberUpdatedState(onLongPressDrag)
     val scrollStart by rememberUpdatedState(onScrollStart)
     val swipe by rememberUpdatedState(onHorizontalSwipe)
+    val pinch by rememberUpdatedState(onPinch)
     val scrolling by rememberUpdatedState(isScrolling)
     val scope = rememberCoroutineScope()
     var fling by remember { mutableStateOf<Job?>(null) }
@@ -191,6 +194,10 @@ fun ReaderGestureLayer(
                         multiTouch = true
                         zoom.zoomBy(event.calculateZoom(), event.calculateCentroid(useCurrent = true), size)
                         zoom.panBy(event.calculatePan(), size)
+                        event.changes.forEach { it.consume() }
+                    } else if (active.size >= 2 && pinch != null && !pressed) {
+                        multiTouch = true
+                        pinch?.invoke(event.calculateZoom())
                         event.changes.forEach { it.consume() }
                     } else if (active.size == 1 && !multiTouch) {
                         val change = active[0]
